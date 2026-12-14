@@ -1,0 +1,18 @@
+# Supabase 무료 플랜 일시정지 방지 — 3일마다 DB에 가벼운 요청을 보냅니다.
+# GitHub 저장소에서 Add file → Create new file → 이름: .github/workflows/keepalive.yml 로 이 내용을 붙여 넣으세요.
+# 주소와 키는 저장소의 config.js에서 읽습니다(둘 다 공개용 값).
+name: keep-supabase-awake
+on:
+  schedule:
+    - cron: '17 3 */3 * *'   # 3일마다 12:17 (한국 시간)
+  workflow_dispatch: {}       # Actions 탭에서 수동 실행 가능
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ping Supabase
+        run: |
+          URL=$(grep -o "SUPABASE_URL: '[^']*'" config.js | cut -d"'" -f2)
+          KEY=$(grep -o "SUPABASE_KEY: '[^']*'" config.js | cut -d"'" -f2)
+          curl -sS -f -X POST "$URL/rest/v1/rpc/ping" -H "apikey: $KEY" -H "Content-Type: application/json" -d '{}'
