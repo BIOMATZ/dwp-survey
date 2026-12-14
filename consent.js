@@ -3,7 +3,7 @@ window.CONSENT = {
  "version": "v1.1",
  "date": "2026-12-11",
  "CONTACT": {
-  "dept": "바이옴에이츠",
+  "dept": "바이옴에이츠 BI팀",
   "phone": "02-6257-9240",
   "email": "hyorim.lee@biomatz.com",
   "withdraw": "위 이메일 또는 전화로 신청"
@@ -108,7 +108,7 @@ window.CONSENT = {
     "short": "대웅펫 연구개발 이용"
    },
    {
-    "id": "rnd_biomeats_3p",
+    "id": "rnd_biomatz_3p",
     "h": "2. 바이옴에이츠에 대한 공동 연구개발 목적 제3자 제공",
     "dl": [
      [
