@@ -549,7 +549,7 @@ function renderConsent(onDone) {
 function fail(msg) { app.replaceChildren(h('div', { class: 'done' }, h('h1', { text: '설문을 열 수 없습니다' }), h('p', { text: msg }))); stepLabel.textContent = ''; }
 
 (async () => {
-  if (!/^[A-Z0-9]+(-[A-Z0-9]+)*$/.test(CODE) || !/^[0-9a-f]{10}$/.test(KEY))
+  if (!/^[A-Z0-9]+([-_][A-Z0-9]+)*$/.test(CODE) || !/^[0-9a-f]{10}$/.test(KEY))
     return fail('QR 코드 주소가 올바르지 않습니다. 안내서의 QR 코드를 휴대폰 카메라로 다시 찍어 주세요.');
   if (!window.crypto || !crypto.subtle) return fail('이 브라우저에서는 설문을 안전하게 보낼 수 없습니다. 최신 크롬·사파리·삼성 인터넷으로 열어 주세요.');
   let st;
