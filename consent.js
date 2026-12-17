@@ -1,11 +1,11 @@
 // 자동 생성 파일 — 직접 고치지 말고 tools/consent.json을 수정한 뒤 tools/export_schema.py를 실행하세요.
 window.CONSENT = {
  "version": "v1.2",
- "date": "2026-12-11",
+ "date": "2026-12-17",
  "CONTACT": {
-  "dept": "대웅펫 OO팀",
-  "phone": "-",
-  "email": "-",
+  "dept": "㈜대웅펫",
+  "phone": "1811-0862",
+  "email": "support_pet@daewoongpet.co.kr",
   "withdraw": "위 이메일 또는 전화로 신청"
  },
  "intro": {
