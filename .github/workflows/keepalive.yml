@@ -1,18 +1,35 @@
-# Supabase 무료 플랜 일시정지 방지 — 3일마다 DB에 가벼운 요청을 보냅니다.
-# GitHub 저장소에서 Add file → Create new file → 이름: .github/workflows/keepalive.yml 로 이 내용을 붙여 넣으세요.
-# 주소와 키는 저장소의 config.js에서 읽습니다(둘 다 공개용 값).
+# Supabase 무료 플랜 일시정지 방지 — 매일 DB에 가벼운 요청(ping)을 보냅니다.
+# GitHub 저장소의 .github/workflows/keepalive.yml 에 이 내용을 그대로 붙여 넣으세요.
+# 주소와 키는 저장소의 config.js(또는 docs/config.js)에서 읽습니다(둘 다 공개용 값).
+# 실패하면 Actions 탭에 빨간 X가 뜨고, GitHub가 이 파일을 마지막으로 수정한 계정에 메일을 보냅니다.
 name: keep-supabase-awake
 on:
   schedule:
-    - cron: '17 3 */3 * *'   # 3일마다 12:17 (한국 시간)
+    - cron: '17 3 * * *'     # 매일 12:17 (한국 시간). GitHub 사정으로 몇 시간 늦거나 가끔 빠질 수 있어 매일 실행
   workflow_dispatch: {}       # Actions 탭에서 수동 실행 가능
 jobs:
   ping:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Ping Supabase
         run: |
-          URL=$(grep -o "SUPABASE_URL: '[^']*'" config.js | cut -d"'" -f2)
-          KEY=$(grep -o "SUPABASE_KEY: '[^']*'" config.js | cut -d"'" -f2)
-          curl -sS -f -X POST "$URL/rest/v1/rpc/ping" -H "apikey: $KEY" -H "Content-Type: application/json" -d '{}'
+          CFG=config.js; [ -f "$CFG" ] || CFG=docs/config.js
+          URL=$(grep -o "SUPABASE_URL: '[^']*'" "$CFG" | cut -d"'" -f2)
+          KEY=$(grep -o "SUPABASE_KEY: '[^']*'" "$CFG" | cut -d"'" -f2)
+          if [ -z "$URL" ] || [ -z "$KEY" ]; then echo "::error::$CFG 에서 SUPABASE_URL/SUPABASE_KEY를 찾지 못했습니다"; exit 1; fi
+          echo "대상: $URL"
+          for i in 1 2 3; do
+            CODE=$(curl -sS -o out.txt -w '%{http_code}' -X POST "$URL/rest/v1/rpc/ping" \
+                   -H "apikey: $KEY" -H "Content-Type: application/json" -d '{}' || echo 000)
+            echo "시도 $i: HTTP $CODE  응답: $(cat out.txt 2>/dev/null)"
+            [ "$CODE" = "200" ] && exit 0
+            sleep 20
+          done
+          if [ "$CODE" = "000" ]; then
+            echo "::error::Supabase 주소에 연결하지 못했습니다(주소를 찾을 수 없음). 프로젝트가 일시정지(Paused)됐거나, 재활성화 직후라 아직 주소가 살아나지 않았을 수 있습니다. Supabase 대시보드를 확인하고 몇 분 뒤 다시 실행하세요. config.js의 주소: $URL"
+          else
+            echo "::error::Supabase가 HTTP $CODE 로 응답했습니다. 응답 내용을 확인하세요."
+          fi
+          exit 1
