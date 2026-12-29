@@ -30,11 +30,11 @@ button{font:inherit;letter-spacing:inherit}
 /* ───────── 상단 ───────── */
 .top{position:sticky;top:0;z-index:5;background:var(--bg)}
 .topin{max-width:600px;margin:auto;padding:14px 20px 12px;display:flex;justify-content:space-between;align-items:center;gap:12px}
-.brand{font-size:15px;font-weight:600;color:var(--sub);line-height:1.3}
+.brand{font-size:14px;font-weight:600;color:var(--sub);line-height:1.3}
 .dogid{display:inline-flex;align-items:baseline;gap:6px;flex:none;padding:6px 12px;border-radius:99px;background:var(--fill);line-height:1.2}
 .dogid:empty{display:none}
 .dogid small{font-size:12px;color:var(--cap);font-weight:500}
-.dogid b{font-size:14px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:0}
+.dogid b{font-size:12px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:0}
 .track{max-width:560px;margin:0 auto;height:4px;border-radius:99px;background:var(--fill);overflow:hidden}
 @media (max-width:600px){.track{margin:0 20px}}
 .fill{height:100%;width:0;background:var(--blue);border-radius:99px;transition:width .4s cubic-bezier(.2,.8,.2,1)}
@@ -265,3 +265,208 @@ body.sheet-open{overflow:hidden}
 .sh-foot{display:flex;gap:8px;padding:12px 20px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
 .sh-foot .btn{flex:1}.sh-foot .btn.ghost{flex:0 0 32%}
 @media (min-width:640px){.modal{align-items:center}.sh-panel{border-radius:22px;max-height:86vh}}
+
+/* ───────── 긴 문장 양쪽맞춤 ─────────
+   여러 줄로 이어지는 안내·설명 문단만 양쪽맞춤. 제목·선택지·버튼·한 줄짜리 글은 그대로.
+   문단의 마지막 줄은 왼쪽 정렬로 남음.
+   한글은 글자 단위로 줄을 나눠야 단어 사이가 벌어지지 않으므로 이 문단들만 word-break:normal. */
+.intro,.secintro,.help,.fnote,.qnote,
+.cs-note,.cs-cheer p,.cs-fine,
+.sh-lead,.sh-sec p,.sh-sec dd,
+.foot{text-align:justify;text-justify:inter-character;word-break:normal}
+/* 가운데 정렬 화면(제출 완료 등)은 그대로 가운데 */
+.done p,.done .fnote{text-align:center}
+
+/* ───────── 상단과 본문 구분 ─────────
+   상단(연구 이름·검체 코드·진행 막대·단계)을 옅은 회색 면으로 두고 아래에 구분선.
+   스크롤해도 상단이 위에 붙어 있으며, 본문이 그 밑으로 지나가는 것이 보이도록 그림자. */
+.top{background:var(--bg);border-bottom:1px solid var(--line);box-shadow:0 4px 12px -8px rgba(0,0,0,.18)}
+.top .track{background:var(--line)}
+.steplabel{padding-bottom:10px}
+.wrap{padding-top:28px}
+
+/* ───────── 간결한 크기 조정 ─────────
+   제목 단계를 3단(화면 제목 24 → 단락 제목 20 → 질문 17)으로 줄이고,
+   선택지·입력칸을 낮고 가볍게. 입력 글자는 16px 유지(아이폰에서 입력 시 화면 확대 방지). */
+.wrap{padding:24px 20px 20px}
+.kicker{font-size:13px;margin-bottom:6px}
+h1{font-size:24px;line-height:1.4;margin-bottom:10px}
+.intro,.secintro{font-size:15px;line-height:1.7}
+.sectitle{font-size:20px;margin:20px 0 4px}
+.formhead+.sectitle{margin-top:28px;padding-top:28px;border-top-width:8px}
+.formhead+.sheet{margin-top:12px}
+.badge{font-size:12px;padding:2px 8px;margin:4px 0 6px}
+
+.qid{display:none}                                   /* R01·A09 같은 문항 번호는 보호자에게 숨김 */
+.q{padding:22px 0 24px}
+.q.notitle{padding-top:8px}
+.q h3{font-size:17px;line-height:1.5;margin-bottom:2px}
+.help,.fnote,.qnote{font-size:14px;margin:2px 0 12px}
+.qnote{padding:10px 12px;margin-top:14px}
+.field{margin-top:16px}
+.q h3+.field,.q .help+.field{margin-top:12px}
+.q.notitle .field:first-child{margin-top:4px}
+.flabel{font-size:14px;margin-bottom:6px}
+
+.opts{gap:6px}
+.opt{min-height:50px;padding:12px 14px;border-radius:12px;gap:10px}
+.ol b{font-size:16px}
+.ol small{font-size:13px}
+.opt input,.mini input{width:22px;height:22px}
+.opt input::after,.mini input::after{width:9px;height:4.5px}
+.opts.inline .opt{min-height:46px}
+.opts.inline .opt b{font-size:16px}
+.lk{min-height:46px;font-size:16px;border-radius:10px}
+.lk-row p{font-size:15px}
+
+input[type=text],input[type=tel],input[type=email],input[type=number],input[type=date],textarea{
+  font-size:16px;min-height:50px;padding:12px 14px;border-radius:12px}
+.unit{font-size:16px}
+
+.btn{font-size:16px;min-height:52px;border-radius:14px}
+.btn.big{min-height:52px}
+.nav{padding-top:16px}
+
+/* 동의 화면: 제목 → 소개 문장 → 이미지 → 단계 → 안내 상자 */
+.cs-intro .intro{font-size:13px;line-height:1.7}
+.cs-intro h1+.cs-hero{margin:16px 0 0}
+.cs-info{margin:12px 0 0;padding:18px;border-radius:16px;background:var(--blue-tint)}
+.cs-info b{display:block;font-size:15px;line-height:1.5;color:var(--blue-ink);margin-bottom:4px}
+.cs-info p{margin:0;font-size:14px;line-height:1.65;color:var(--sub);text-align:justify;word-break:normal}
+.cs-info .cs-info-note{margin-top:12px;padding-top:12px;border-top:1px solid color-mix(in srgb,var(--blue) 18%,transparent);font-size:13px;color:var(--cap)}
+
+/* ───────── 첫 페이지(동의 화면) 간결하게 ─────────
+   브랜드 한 줄 → 제목 → 이미지 → 가로 3단계 → 안내 상자 → 동의 */
+.cs-intro{padding-top:0}
+.cs-brand{font-size:12px;font-weight:600;color:var(--cap);letter-spacing:.04em;margin-bottom:8px}
+.cs-intro h1{font-size:26px;line-height:1.35;margin-bottom:0}
+.cs-intro h1+.cs-hero{margin:18px 0 0;border-radius:18px}
+/* 단계: 가로 3칸, 번호 사이를 선으로 연결 */
+.cs-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin:20px 0 0;padding:0;background:none;border-radius:0}
+.cs-steps li{padding:0;text-align:center;font-size:13px;font-weight:600;color:var(--sub);line-height:1.4}
+.cs-steps li::before{position:static;display:grid;margin:0 auto 8px;width:28px;height:28px;font-size:13px}
+.cs-steps li:not(:last-child)::after{left:calc(50% + 20px);right:calc(-50% + 20px);top:13px;bottom:auto;width:auto;height:2px}
+/* 안내 상자 */
+.cs-info{margin-top:22px;padding:16px 18px}
+.cs-info b{font-size:15px}
+.cs-info p{font-size:13.5px}
+.cs-info .cs-info-note{font-size:12.5px;line-height:1.65}
+/* 동의 영역 */
+.cs-box-wrap .sectitle{margin-top:32px;font-size:19px}
+.cs-all{padding:16px}
+.cs-fine{font-size:12.5px;margin-top:10px}
+.cs-foot{margin-top:4px}
+
+/* ───────── 설문 페이지 가독성 ─────────
+   1) 선택지: 흰 바탕 + 얇은 테두리. 고르면 파란 테두리와 옅은 파란 면
+   2) 체크 표시: 고르기 전에는 빈 원(하나만 고르기)·빈 네모(여러 개 고르기), 고르면 파랗게 채움
+   3) 입력칸도 같은 테두리 방식으로 맞춤
+   4) 문항 사이 간격을 넓혀 질문 단위로 끊어 읽히게 */
+:root{--ring:light-dark(#d1d6db,#4a4a55)}
+
+.kicker{color:var(--cap);font-weight:500}
+.secintro{color:var(--sub)}
+.q{padding:28px 0 30px}
+.q h3{color:var(--ink)}
+.help{color:var(--cap)}
+
+.opt{background:var(--bg);box-shadow:inset 0 0 0 1px var(--line)}
+.opt:hover{background:var(--fill)}
+.opt:has(input:checked){background:var(--blue-tint);box-shadow:inset 0 0 0 1.5px var(--blue)}
+.opt input,.mini input{background:var(--bg);box-shadow:inset 0 0 0 1.5px var(--ring)}
+.opt input::after,.mini input::after{opacity:0}
+.opt input:checked,.mini input:checked{background:var(--blue);box-shadow:none}
+.opt input:checked::after,.mini input:checked::after{opacity:1}
+.opt input[type=checkbox],.mini input[type=checkbox]{border-radius:6px}
+
+.opts.inline .opt{background:var(--bg)}
+.opts.inline .opt:has(input:checked){background:var(--blue);box-shadow:none}
+.lk{background:var(--bg);box-shadow:inset 0 0 0 1px var(--line)}
+.lk:hover{background:var(--fill)}
+.lk:has(input:checked){background:var(--blue);box-shadow:none}
+
+input[type=text],input[type=tel],input[type=email],input[type=number],input[type=date],textarea{
+  background:var(--bg);box-shadow:inset 0 0 0 1px var(--line)}
+input:focus,textarea:focus{background:var(--bg);box-shadow:inset 0 0 0 2px var(--blue)}
+input[readonly]{background:var(--blue-tint);box-shadow:none}
+.rcard input[type=text],.rcard input[type=number],.rcard input[type=date],.rcard textarea{background:var(--bg)}
+
+/* 오류 표시는 위 설정보다 우선 */
+.has-err input,.has-err textarea{box-shadow:inset 0 0 0 2px var(--red)}
+.has-err .opt,.has-err .lk{box-shadow:inset 0 0 0 1.5px var(--red)}
+
+/* ───────── 번호 매기기 ─────────
+   대분류(단락 제목) 1. 2. …  /  소분류(질문) 질문 위에 작게 1-1, 1-2 …
+   질문 번호는 화면에 보이는 질문만 셈(조건에 따라 숨는 질문은 건너뜀) */
+.sectitle{display:flex;gap:8px;align-items:baseline}
+.secno{flex:none;color:var(--blue);font-variant-numeric:tabular-nums}
+/* 질문 번호: 질문 위에 작게 */
+.q h3 .qno{display:block;margin-bottom:4px;font-size:13px;font-weight:700;color:var(--blue);font-variant-numeric:tabular-nums;letter-spacing:.02em;line-height:1.3}
+.q h3 .qno::before{counter-increment:qn;content:counter(sn) "-" counter(qn)}
+.q h3 .qt{display:block}
+
+/* ───────── 한 줄 배치 ─────────
+   년·개월 + 모름 (1-4 함께 생활한 기간 등 type ym) */
+.field.t-ym .inrow{flex-wrap:nowrap;gap:8px 10px}
+.field.t-ym .unitwrap{flex:1 1 0;min-width:0;gap:6px}
+.field.t-ym .unitwrap input{min-width:0}
+.field.t-ym .unit{font-size:15px;flex:none}
+.field.t-ym .mini{flex:none}
+/* 나란히 놓는 입력칸 묶음 (1-8 반려견·반려묘·기타 동물 마리수) */
+.frow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+.frow .field{margin-top:0}
+.frow .inrow{flex-wrap:nowrap}
+.frow .unitwrap{flex:1 1 0;min-width:0;gap:5px}
+.frow .unitwrap input{min-width:0;width:100%;padding-inline:10px}
+.frow .unit{font-size:15px;flex:none}
+.frow:not(:has(.field:not([hidden]))){display:none}
+
+/* ───────── 한 문항씩 보기 (?mode=one) ─────────
+   설문 표지 → (단락 제목 고정) 질문 하나씩 → 다음 단락
+   질문은 항상 같은 높이에서 시작, 이전·다음 버튼은 화면 아래 고정 */
+.q.q-off{display:none}
+.one{padding-bottom:120px}
+/* 표지 */
+.one .formhead.cover{padding:56px 0 0}
+.one .formhead.cover .kicker{margin-bottom:12px}
+.one .formhead.cover h1{font-size:30px;line-height:1.3;margin-bottom:16px}
+.one .formhead.cover .intro{font-size:16px;line-height:1.75;color:var(--sub)}
+/* 단락 제목 띠: 높이 고정 */
+.one .sectitle{height:52px;margin:0;padding:0 0 12px;align-items:center;border-bottom:1px solid var(--line);font-size:18px;white-space:nowrap;overflow:hidden}
+.one .sectitle > span:not(.secno):not(.badge){overflow:hidden;text-overflow:ellipsis}
+.one .sectitle .badge{flex:none;margin:0 0 0 auto;font-size:11px}
+.one .sheet{margin-top:0}
+.one .q{padding:24px 0 8px;border-bottom:0}
+.one .secextra{margin:10px 0 4px}
+.one .secextra .secintro{margin:0;padding:12px 14px;border-radius:12px;background:var(--fill);font-size:14px;line-height:1.65;color:var(--sub)}
+.one .secextra .fig{margin:12px 0 0}
+.q.q-in{animation:qin .28s cubic-bezier(.2,.8,.2,1) both}
+@keyframes qin{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+/* 이전·다음 버튼: 화면 아래 고정 */
+.one .nav{position:fixed;left:0;right:0;bottom:0;z-index:6;max-width:600px;margin:0 auto;
+  padding:14px 20px calc(14px + env(safe-area-inset-bottom));
+  background:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 0%,transparent),var(--bg) 18px)}
+.one .q h3 .qno::before{content:attr(data-n);counter-increment:none}
+
+/* ───────── 설문 표지 ─────────
+   배너 → 한 줄 요약(순서·질문 수·시간) → 제목 → ✓ 작성 안내 → 구성 목록
+   면·칩을 줄이고 글자 위계와 여백으로 정리 */
+.cover{padding:12px 0 0}
+.cv-img{display:block;width:100%;height:auto;aspect-ratio:960/330;object-fit:cover;border-radius:18px;background:var(--blue-tint);
+  animation:cvpop .45s cubic-bezier(.2,1,.4,1) both}
+@keyframes cvpop{from{transform:scale(.97);opacity:0}}
+.cv-meta{display:flex;flex-wrap:wrap;align-items:center;gap:0;margin:24px 0 8px;font-size:13px;color:var(--cap);line-height:1.4}
+.cv-meta b{color:var(--blue);font-weight:700;font-variant-numeric:tabular-nums}
+.cv-meta > *+*::before{content:"";display:inline-block;width:3px;height:3px;margin:0 8px 3px;border-radius:50%;background:var(--ring);vertical-align:middle}
+.cover h1{font-size:28px;line-height:1.3;letter-spacing:-.03em;margin:0}
+.cv-intro{margin:12px 0 0;font-size:15px;line-height:1.75;color:var(--sub);text-align:justify;word-break:normal}
+.cv-notes{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px}
+.cv-notes li{position:relative;padding-left:22px;font-size:14px;line-height:1.6;color:var(--sub);word-break:normal}
+.cv-notes li::before{content:"";position:absolute;left:3px;top:6px;width:10px;height:5px;border:solid var(--blue);border-width:0 0 2px 2px;transform:rotate(-45deg)}
+.cv-toc{list-style:none;margin:28px 0 0;padding:0;border-top:1px solid var(--line)}
+.cv-toc li{display:flex;align-items:center;gap:12px;padding:14px 2px;border-bottom:1px solid var(--line);font-size:15px;line-height:1.4}
+.cv-n{flex:none;width:18px;color:var(--cap);font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+.cv-t{flex:1;font-weight:500;color:var(--ink)}
+.cv-o{flex:none;padding:2px 6px;border-radius:6px;background:var(--blue-tint);color:var(--blue-ink);font-size:11px;font-weight:700}
+.cv-c{flex:none;font-size:13px;color:var(--cap);font-variant-numeric:tabular-nums}
+.one .formhead.cover{display:none}

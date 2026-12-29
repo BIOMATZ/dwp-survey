@@ -15,6 +15,11 @@ let S = null;          // {schema, forms, ctx, locked, dog_id}
 let vals = {};         // {R:{}, A:{}, B:{}}
 let steps = [];        // [{form, sec}] + {done}
 let cur = 0;
+// 한 문항씩 보기: 주소에 ?mode=one 이 있으면 질문을 한 화면에 하나씩 보여 줌(하나만 고르는 질문은 고르면 바로 다음으로)
+const ONE = new URLSearchParams(location.search).get('mode') === 'one';
+let secExtra = null;
+let qi = 0;                                                     // 단락 안에서 지금 보는 질문 순서(-1이면 마지막 질문)
+let cover = null;                                               // 설문 표지 화면 여부(null이면 설문의 첫 단락일 때 표지)
 let reg = [];          // 현재 단계 표시·검증 등록부
 let serverErrs = {};
 let CONSENT_REC = null;   // 동의 화면에서 확정한 항목별 동의 기록
@@ -164,6 +169,19 @@ function field(f, srcFn, key) {
       else inp = h('input', { id, type: f.input || 'text', placeholder: f.ph || '', maxlength: 300, autocomplete: f.input === 'tel' ? 'tel' : f.input === 'email' ? 'email' : 'off' });
       inp.value = src[f.var] ?? '';
       if (locked) inp.readOnly = true;
+      if (f.input === 'tel') {
+        inp.inputMode = 'numeric'; inp.maxLength = 13;
+        inp.value = formatPhone(inp.value);
+        inp.addEventListener('input', () => {
+          const pos = inp.selectionStart ?? inp.value.length;
+          const digitsBefore = inp.value.slice(0, pos).replace(/\D/g, '').length;
+          inp.value = formatPhone(inp.value);
+          let p = 0, n = 0;                                    // 커서를 같은 숫자 뒤로 되돌림
+          while (p < inp.value.length && n < digitsBefore) { if (/\d/.test(inp.value[p])) n++; p++; }
+          try { inp.setSelectionRange(p, p); } catch (e) { }
+          set(f.var, inp.value);
+        });
+      } else
       inp.addEventListener('input', () => set(f.var, f.type === 'number' ? (inp.value === '' ? null : Number(inp.value)) : inp.value));
       inputs.push(inp);
       row.append(f.unit ? h('span', { class: 'unitwrap' }, inp, h('span', { class: 'unit', text: f.unit })) : inp);
@@ -218,6 +236,12 @@ function repeatBlock(f, srcFn, key) {
 // ───────── 단계 ─────────
 const FORM_NAME = { R: '등록 정보', A: '등록 설문', B: '채취별 설문', S: '추가 건강 이력' };
 
+// 한 줄에 나란히 놓을 입력칸 묶음(변수 이름)
+const ROW_GROUPS = [['A08_n_dogs', 'A08_n_cats', 'A08_n_other']];
+
+// 설문(R·A·B) 안에서 몇 번째 단락인지 (1부터)
+function secNumber(st) { return steps.filter(s => s.form === st.form).indexOf(st) + 1; }
+
 function render() {
   reg = []; uid = 0;
   const st = steps[cur];
@@ -229,19 +253,47 @@ function render() {
   const form = S.schema.forms[st.form];
   const sec = st.sec;
   const firstOfForm = steps.findIndex(s => s.form === st.form) === cur;
-  if (firstOfForm) app.append(h('header', { class: 'formhead' }, h('p', { class: 'kicker', text: form.subtitle }), h('h1', { text: form.title }), h('p', { class: 'intro', text: form.intro })));
-  app.append(h('h2', { class: 'sectitle', text: sec.title }));
-  if (sec.optional) app.append(h('p', { class: 'badge', text: '선택 응답' }));
-  if (sec.intro) app.append(h('p', { class: 'secintro', text: sec.intro }));
-  if (sec.img) app.append(figure(sec.img));
+  const formHead = (cls) => h('header', { class: 'formhead' + (cls ? ' ' + cls : '') }, h('p', { class: 'kicker', text: form.subtitle }), h('h1', { text: form.title.replace(/^[A-Z]\s+/, '') }), h('p', { class: 'intro', text: form.intro }));
+  const secNo = secNumber(st);
+  if (ONE) {
+    app.classList.add('one');
+    if (cover === null) cover = firstOfForm;
+    // 표지: 설문 제목과 설명만 따로 보여 주고, 다음을 누르면 질문으로
+    if (cover && firstOfForm) { app.classList.add('one-cover'); app.append(coverView(st, form), nav()); window.scrollTo({ top: 0 }); return; }
+    app.classList.remove('one-cover');
+    // 단락 제목(대분류)은 질문이 바뀌어도 그대로 유지, 높이 고정
+    app.append(h('h2', { class: 'sectitle' },
+      sec.title === form.title ? null : h('span', { class: 'secno', text: secNo + '.' }), h('span', { text: sec.title }),
+      sec.optional ? h('span', { class: 'badge', text: '선택 응답' }) : null));
+  } else {
+    if (firstOfForm) app.append(formHead());
+    // 같은 제목이 겹쳐 보이지 않도록: 설문 제목과 같은 단락 제목은 생략
+    if (!(firstOfForm && sec.title === form.title))
+      app.append(h('h2', { class: 'sectitle' }, h('span', { class: 'secno', text: secNo + '.' }), h('span', { text: sec.title })));
+    if (sec.optional) app.append(h('p', { class: 'badge', text: '선택 응답' }));
+    if (sec.intro) app.append(h('p', { class: 'secintro', text: sec.intro }));
+    if (sec.img) app.append(figure(sec.img));
+  }
+  // 한 문항씩 보기에서는 단락 안내·그림을 단락 첫 질문 안(질문 제목 아래)에 넣음
+  secExtra = ONE && (sec.intro || sec.img) ? h('div', { class: 'secextra' }, sec.intro ? h('p', { class: 'secintro', text: sec.intro }) : null, sec.img ? figure(sec.img) : null) : null;
   const srcFn = () => (vals[st.form] = vals[st.form] || {});
   const sheet = h('div', { class: 'sheet' });
+  sheet.style.counterReset = `qn 0 sn ${secNo}`;            // 질문 번호 앞에 붙일 단락 번호
   for (const q of sec.questions) {
     const card = h('section', { class: 'q' });
-    card.append(h('h3', {}, h('span', { class: 'qid', text: q.id }), h('span', { text: q.title })));
+    // 단락 제목과 같은 질문 제목(문항이 하나뿐인 단락)은 생략하고 입력칸만 표시
+    if (q.title !== sec.title) card.append(h('h3', {}, h('span', { class: 'qid', text: q.id }), h('span', { class: 'qno' }), h('span', { class: 'qt', text: q.title })));
+    else card.classList.add('notitle');
     if (q.help) card.append(h('p', { class: 'help', text: q.help }));
     if (q.img) card.append(figure(q.img));
-    for (const f of q.fields) card.append(field(f, srcFn, `${st.form}.${f.var}`));
+    const rows = new Map();
+    for (const f of q.fields) {
+      const el = field(f, srcFn, `${st.form}.${f.var}`);
+      const g = ROW_GROUPS.find(g => g.includes(f.var));
+      if (!g) { card.append(el); continue; }
+      if (!rows.has(g)) { const r = h('div', { class: 'frow' }); rows.set(g, r); card.append(r); }   // 묶음의 첫 항목 자리에 한 줄로
+      rows.get(g).append(el);
+    }
     if (q.note) card.append(h('p', { class: 'qnote', text: q.note }));
     reg.push({ el: card, cond: q.show, src: srcFn, key: 'q.' + q.id });
     sheet.append(card);
@@ -249,24 +301,108 @@ function render() {
   app.append(sheet, nav());
   refresh();
   showServerErrs();
+  if (ONE) oneShow();
   window.scrollTo({ top: 0 });
 }
+
+// ───────── 설문 표지 ─────────
+const COVER_IMG = { R: 'cover_R.jpg', A: 'cover_A.jpg', B: 'cover_B.jpg' };
+// 표지: 요약 줄 뒤에 붙는 짧은 안내(chips)와 ✓ 작성 안내 목록(notes). 설명 문단 대신 꼭 필요한 내용만
+const COVER_META = {
+  R: { chips: ['보호자 작성'], notes: ['이름·연락처는 분석 자료와 분리해 보관합니다', '분석과 연구에는 검체 코드나 가명 번호만 사용합니다'] },
+  A: { chips: [], notes: ['처음 참여할 때 한 번 작성합니다', '모르는 내용은 "모름"을 고르세요'] },
+  B: { chips: [], notes: ['검체를 채취할 때마다 작성합니다', '기준일은 채취일이며, 기간은 그 전날까지 셉니다', '없으면 0, 모르면 "모름", 대략이면 "추정"'] },
+};
+function secQCount(sec) {                                       // 항상 보이는 질문 수(질문 하나짜리 단락은 입력 항목 수)
+  const qs = sec.questions.filter(q => !q.show);
+  if (qs.length === 1 && qs[0].title === sec.title) return qs[0].fields.filter(f => f.type !== 'note' && !f.show).length;
+  return qs.length;
+}
+function coverView(st, form) {
+  const formIds = [...new Set(steps.filter(s => !s.done).map(s => s.form))];
+  const secs = steps.filter(s => s.form === st.form);
+  const total = secs.reduce((n, s) => n + secQCount(s.sec), 0);
+  const mins = Math.max(1, Math.ceil(total * 15 / 60));
+  const meta = COVER_META[st.form] || { chips: [], notes: [] };
+  // 한 줄 요약: 순서 · 질문 수 · 시간 · (짧은 안내)
+  const metaLine = [`질문 ${total}개`, `약 ${mins}분`, ...meta.chips];
+  return h('section', { class: 'cover' },
+    h('img', { class: 'cv-img', src: 'img/' + (COVER_IMG[st.form] || ''), alt: '', onerror: e => e.target.remove() }),
+    h('p', { class: 'cv-meta' },
+      h('b', { text: `${formIds.indexOf(st.form) + 1} / ${formIds.length}` }),
+      ...metaLine.map(t => h('span', { text: t }))),
+    h('h1', { text: form.title.replace(/^[A-Z]\s+/, '') }),
+    meta.notes.length ? h('ul', { class: 'cv-notes' }, meta.notes.map(t => h('li', { text: t }))) : null,
+    secs.length > 1 ? h('ol', { class: 'cv-toc' }, secs.map((s, i) => h('li', {},
+      h('span', { class: 'cv-n', text: String(i + 1) }), h('span', { class: 'cv-t', text: s.sec.title }),
+      s.sec.optional ? h('span', { class: 'cv-o', text: '선택' }) : null,
+      h('span', { class: 'cv-c', text: `${secQCount(s.sec)}문항` })))) : null);
+}
+
+// ───────── 한 문항씩 보기 ─────────
+function oneCards() { return [...app.querySelectorAll('.sheet > .q')].filter(c => !c.hidden); }
+function oneShow() {
+  const cs = oneCards();
+  if (!cs.length) return;
+  if (qi < 0 || qi >= cs.length) qi = qi < 0 ? cs.length - 1 : cs.length - 1;
+  app.querySelectorAll('.sheet > .q').forEach(c => c.classList.toggle('q-off', c !== cs[qi]));
+  const sn = secNumber(steps[cur]);                            // 질문 번호는 보이는 질문 순서대로 직접 붙임
+  cs.filter(c => c.querySelector('.qno')).forEach((c, i) => { c.querySelector('.qno').dataset.n = `${sn}-${i + 1}`; });
+  if (secExtra) {
+    if (qi === 0) { const c = cs[0], anchor = c.querySelector('h3 + .help') || c.querySelector('h3'); anchor ? anchor.after(secExtra) : c.prepend(secExtra); }
+    else secExtra.remove();
+  }
+  cs[qi].classList.remove('q-in'); void cs[qi].offsetWidth; cs[qi].classList.add('q-in');
+  const total = steps.length - 1;
+  bar.style.width = `${Math.round(100 * (cur + qi / cs.length) / total)}%`;
+  const nv = app.querySelector('.nav'); if (nv) nv.replaceWith(nav());
+  window.scrollTo({ top: 0 });
+}
+
+
+// 전화번호 자동 하이픈: 숫자만 입력해도 010-1234-5678, 02-123-4567, 1588-1234 형식으로
+function formatPhone(v) {
+  const d = String(v || '').replace(/\D/g, '').slice(0, 11);
+  if (d.startsWith('02')) {                                   // 서울 지역번호
+    if (d.length <= 2) return d;
+    if (d.length <= 5) return `${d.slice(0, 2)}-${d.slice(2)}`;
+    if (d.length <= 9) return `${d.slice(0, 2)}-${d.slice(2, d.length - 4)}-${d.slice(-4)}`.replace(/-$/, '');
+    return `${d.slice(0, 2)}-${d.slice(2, 6)}-${d.slice(6, 10)}`;
+  }
+  if (/^1[5-9]/.test(d) && d.length <= 8) {                   // 1588·1644 등 대표번호
+    return d.length <= 4 ? d : `${d.slice(0, 4)}-${d.slice(4)}`;
+  }
+  if (d.length <= 3) return d;                                // 010·031·070 등
+  if (d.length <= 6) return `${d.slice(0, 3)}-${d.slice(3)}`;
+  if (d.length <= 10) return `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}`;
+  return `${d.slice(0, 3)}-${d.slice(3, 7)}-${d.slice(7)}`;
+}
+const phoneOk = v => { const d = String(v || '').replace(/\D/g, ''); return /^1[5-9]\d{6}$/.test(d) || (d.length >= 9 && d.length <= 11 && d.startsWith('0')); };
 
 function figure(img) {
   return h('figure', { class: 'fig' }, h('img', { src: 'img/' + img.src, alt: img.alt, loading: 'lazy', onerror: e => e.target.closest('figure').remove() }), h('figcaption', { text: img.cap }));
 }
 
 function nav() {
+  const isCover = ONE && cover && app.classList.contains('one-cover');
+  const lastQ = !ONE || (!isCover && qi >= oneCards().length - 1);
+  const firstOfForm = steps.findIndex(s => s.form === steps[cur].form) === cur;
+  const back = () => {
+    if (ONE && !isCover && qi > 0) { qi--; oneShow(); return; }
+    if (ONE && !isCover && firstOfForm) { cover = true; render(); return; }   // 첫 질문에서 이전 → 표지
+    cur--; qi = -1; cover = false; render(); saveDraft();
+  };
+  const canBack = cur > 0 || (ONE && !isCover && (qi > 0 || firstOfForm));
   return h('div', { class: 'nav' },
-    cur > 0 ? h('button', { type: 'button', class: 'btn ghost', onclick: () => { cur--; render(); saveDraft(); } }, '이전') : h('span'),
+    canBack ? h('button', { type: 'button', class: 'btn ghost', onclick: back }, '이전') : h('span'),
     h('span', { id: 'saved', class: 'saved' }),
-    h('button', { type: 'button', class: 'btn', onclick: next }, cur === steps.length - 2 ? '확인하고 제출 단계로' : '다음'));
+    h('button', { type: 'button', class: 'btn', onclick: next }, isCover ? '시작하기' : cur === steps.length - 2 && lastQ ? '확인하고 제출 단계로' : '다음'));
 }
 
-function check() {
+function check(scope) {
   let first = null;
   for (const r of reg) {
-    if (!r.f || !visible(r.el)) continue;
+    if (!r.f || !visible(r.el) || (scope && !scope.contains(r.el))) continue;
     const f = r.f, src = r.src();
     let msg = '';
     const need = f.req || (f.req_if && cond(f.req_if, src, S.ctx));
@@ -276,6 +412,7 @@ function check() {
       const n = Number(src[f.var]);
       if (Number.isNaN(n) || n < f.min || n > f.max) msg = `${f.min}~${f.max} 범위로 적어 주세요.`;
     } else if (f.type === 'date' && !EMPTY(src[f.var]) && src[f.var] > todayStr) msg = '미래 날짜는 적을 수 없습니다.';
+    else if (f.input === 'tel' && !EMPTY(src[f.var]) && !phoneOk(src[f.var])) msg = '전화번호를 끝까지 적어 주세요. 예: 010-1234-5678';
     r.err.textContent = msg;
     r.el.classList.toggle('has-err', !!msg);
     if (msg && !first) first = r.el;
@@ -285,6 +422,13 @@ function check() {
 }
 
 function next() {
+  if (ONE) {
+    if (cover && app.classList.contains('one-cover')) { cover = false; qi = 0; render(); return; }   // 표지 → 첫 질문
+    const cs = oneCards();
+    if (cs.length && !check(cs[qi])) return;
+    if (qi < cs.length - 1) { qi++; oneShow(); saveDraft(); return; }
+    qi = 0; cover = null; cur++; render(); saveDraft(); return;
+  }
   if (!check()) return;
   cur++; render(); saveDraft();
 }
@@ -300,7 +444,7 @@ function renderReview() {
   app.append(h('header', { class: 'formhead' }, h('h1', { text: '제출 전 확인' }),
     h('p', { class: 'intro', text: '아래 버튼을 누르면 응답이 연구진에게 전송되며, 이후에는 직접 수정할 수 없습니다. 고칠 부분이 있으면 해당 단계로 돌아가 주세요.' })));
   const list = h('ol', { class: 'review' });
-  steps.slice(0, -1).forEach((s, i) => list.append(h('li', {}, h('button', { type: 'button', class: 'linkbtn', onclick: () => { cur = i; render(); } }, h('small', { text: FORM_NAME[s.form] }), h('span', { text: s.sec.title })))));
+  steps.slice(0, -1).forEach((s, i) => list.append(h('li', {}, h('button', { type: 'button', class: 'linkbtn', onclick: () => { cur = i; qi = 0; cover = false; render(); } }, h('small', { text: FORM_NAME[s.form] }), h('span', { text: (s.sec.title === S.schema.forms[s.form].title ? '' : secNumber(s) + '. ') + s.sec.title })))));
   app.append(list);
   const msg = h('p', { class: 'err big', role: 'alert' });
   const btn = h('button', { type: 'button', class: 'btn big' }, '응답 제출하기');
@@ -403,6 +547,10 @@ function consentTexts() {
   return t;
 }
 
+// 화면 맨 아래에 있던 안내 문구는 동의 화면의 안내 상자로 옮김(겹치는 첫 문장은 삭제)
+const SECURE_NOTE = '응답은 이 기기에서 암호화되어 연구진만 볼 수 있습니다. 문의는 안내서의 연구진 연락처로 해 주세요.';
+document.querySelector('footer.foot')?.remove();
+
 function renderConsent(onDone) {
   bar.style.width = '0%';
   stepLabel.replaceChildren(h('span', { text: '서비스 이용 동의' }));
@@ -414,13 +562,15 @@ function renderConsent(onDone) {
   const I = C.intro, K = C.screen;
   const hero = h('img', { class: 'cs-hero', src: I.hero, alt: '', onerror: e => e.target.remove() });
   const head = h('header', { class: 'cs-intro' },
-    hero,
     h('p', { class: 'cs-brand', text: I.brand }),
-    h('p', { class: 'cs-tag', text: I.tagline }),
+    I.tagline ? h('p', { class: 'cs-tag', text: I.tagline }) : null,
     h('h1', { text: I.title }),
-    h('p', { class: 'intro', text: I.lead }),
+    hero,
     h('ol', { class: 'cs-steps' }, I.steps.map(t => h('li', { text: t }))),
-    h('p', { class: 'cs-note', text: I.note }));
+    // 참여 안내(cheer)와 유의 사항(note)을 한 상자에
+    h('div', { class: 'cs-info' },
+      h('b', { text: K.cheerTitle }), h('p', { text: K.cheer }),
+      h('p', { class: 'cs-info-note', text: I.note + ' ' + SECURE_NOTE })));
 
   const box = (cls) => h('span', { class: 'cs-box ' + (cls || ''), 'aria-hidden': 'true' });
   const allBtn = h('button', { type: 'button', class: 'cs-row cs-all', role: 'checkbox' },
@@ -438,7 +588,7 @@ function renderConsent(onDone) {
     set(allBtn, all, !all && (st.req || n > 0));
     set(reqBtn, st.req);
     set(optBtn, n === OPT_IDS.length, n > 0 && n < OPT_IDS.length);
-    optBtn.querySelector('.cs-count').textContent = n === 0 ? `선택 0/${OPT_IDS.length} · 동의하지 않아도 이용에 불이익이 없습니다`
+    optBtn.querySelector('.cs-count').textContent = n === 0 ? `선택 0/${OPT_IDS.length}`
       : n < OPT_IDS.length ? `일부 동의 ${n}/${OPT_IDS.length} · ` + C.opt.items.filter(i => st.opt[i.id]).map(i => i.short).join(', ')
       : `모두 동의 ${n}/${OPT_IDS.length}`;
     go.disabled = !st.req;
@@ -536,7 +686,6 @@ function renderConsent(onDone) {
       h('div', { class: 'cs-list' }, allBtn,
         h('div', { class: 'cs-line' }, reqBtn, view(K.reqLabel, () => sheet('req'))),
         h('div', { class: 'cs-line' }, optBtn, view(K.optLabel, () => sheet('opt'))))),
-    h('div', { class: 'cs-cheer' }, h('b', { text: K.cheerTitle }), h('p', { text: K.cheer })),
     h('p', { class: 'cs-fine', text: K.optNote }),
     h('p', { class: 'cs-fine', text: K.closing }),
     msg,
