@@ -15,8 +15,8 @@ let S = null;          // {schema, forms, ctx, locked, dog_id}
 let vals = {};         // {R:{}, A:{}, B:{}}
 let steps = [];        // [{form, sec}] + {done}
 let cur = 0;
-// 한 문항씩 보기: 주소에 ?mode=one 이 있으면 질문을 한 화면에 하나씩 보여 줌(하나만 고르는 질문은 고르면 바로 다음으로)
-const ONE = new URLSearchParams(location.search).get('mode') === 'one';
+// 한 문항씩 보기(기본): 설문 표지 → 질문을 한 화면에 하나씩. 주소에 mode=page 를 붙이면 예전처럼 단락 단위로 보여 줌
+const ONE = new URLSearchParams(location.search).get('mode') !== 'page';
 let secExtra = null;
 let qi = 0;                                                     // 단락 안에서 지금 보는 질문 순서(-1이면 마지막 질문)
 let cover = null;                                               // 설문 표지 화면 여부(null이면 설문의 첫 단락일 때 표지)
@@ -124,7 +124,9 @@ function field(f, srcFn, key) {
           set(f.var, inputs.filter(i => i.checked).map(i => i.value));
         } else set(f.var, o.v);
       });
-      grp.append(h('label', { class: 'opt' }, inp, h('span', { class: 'ol' }, h('b', { text: o.l }), o.d ? h('small', { text: o.d }) : null)));
+      // 숫자 버튼형 줄에서 글자가 긴 선택지(예: 판단 어려움)는 한 줄 전체를 쓰도록 넓게
+      const wide = f.inline && String(o.l).length > 2;
+      grp.append(h('label', { class: 'opt' + (wide ? ' wide' : '') }, inp, h('span', { class: 'ol' }, h('b', { text: o.l }), o.d ? h('small', { text: o.d }) : null)));
     }
     if (f.label) wrap.append(h('p', { class: 'flabel', text: f.label }));
     wrap.append(grp);
@@ -311,7 +313,7 @@ const COVER_IMG = { R: 'cover_R.jpg', A: 'cover_A.jpg', B: 'cover_B.jpg' };
 const COVER_META = {
   R: { chips: ['보호자 작성'], notes: ['이름·연락처는 분석 자료와 분리해 보관합니다', '분석과 연구에는 검체 코드나 가명 번호만 사용합니다'] },
   A: { chips: [], notes: ['처음 참여할 때 한 번 작성합니다', '모르는 내용은 "모름"을 고르세요'] },
-  B: { chips: [], notes: ['검체를 채취할 때마다 작성합니다', '기준일은 채취일이며, 기간은 그 전날까지 셉니다', '없으면 0, 모르면 "모름", 대략이면 "추정"'] },
+  B: { chips: [], notes: ['검체를 채취할 때마다 작성합니다', '기준일은 채취일이며, 기간은 그 전날까지 셉니다', '없으면 0, 모르면 "모름", 대략이면 "추정"을 고르세요'] },
 };
 function secQCount(sec) {                                       // 항상 보이는 질문 수(질문 하나짜리 단락은 입력 항목 수)
   const qs = sec.questions.filter(q => !q.show);
