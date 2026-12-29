@@ -480,5 +480,5 @@ input[type=date]::-webkit-calendar-picker-indicator{opacity:.55}
 input[type=date]:focus{box-shadow:inset 0 0 0 2px var(--blue)}
 .has-err input[type=date]{box-shadow:inset 0 0 0 2px var(--red)}
 
-/* 숫자 버튼형 줄의 긴 선택지(판단 어려움 등)는 한 줄 전체 */
-.opts.inline .opt.wide{grid-column:1/-1}
+/* 숫자 버튼형 줄의 긴 선택지(판단 어려움 등)는 숫자 버튼 3칸 너비 */
+.opts.inline .opt.wide{grid-column:span 3}
